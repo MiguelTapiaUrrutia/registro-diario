@@ -1,7 +1,7 @@
 importScripts('nucleo.js');
 
-const VERSION = 'registro-v2';
-const ARCHIVOS = ['./', 'estilo.css', 'nucleo.js', 'qr.js', 'recordar.js', 'app.js', 'letra/Anton-Regular.ttf', 'manifest.webmanifest', 'iconos/icono-192.png'];
+const VERSION = 'registro-v3';
+const ARCHIVOS = ['./', 'estilo.css', 'nucleo.js', 'qr.js', 'recordar.js', 'app.js', 'letra/Anton-Regular.ttf', 'manifest.webmanifest', 'iconos/lapiz-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION)

@@ -43,6 +43,7 @@ Además:
 ### Versión 2 (26 de diciembre de 2026)
 
 - **Diseño nuevo.** La primera versión era clara y sobria. Esta usa bloques de color, bordes negros y sombras marcadas, con un color para cada tipo de registro.
+- **Ícono propio.** Un lápiz escribiendo sobre el amarillo del botón Voz, con borde negro grueso.
 - **Recordatorios.** Un botón al centro de la cuadrícula entiende frases como «recuérdame el martes 16 a las 10 pedir hora al médico, un día antes». Propone el día, la hora y el aviso, y todo se puede corregir antes de guardar.
 - **Google Calendar.** El aviso lo da Calendar, así que llega aunque la app esté cerrada. Al borrar un recordatorio en la app, también se quita del calendario.
 

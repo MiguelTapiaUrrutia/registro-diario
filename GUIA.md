@@ -40,6 +40,15 @@ Solo si instalaste la app antes de que existiera el botón **Recordatorio**. Se 
    No uses «Nueva implementación», porque crearía otra dirección.
 4. En el teléfono, cierra la app por completo y ábrela dos veces para que tome el diseño nuevo.
 
+## Actualizar el ícono de la app
+
+Android puede tardar en cambiar el ícono de una app ya instalada. Para verlo de inmediato:
+
+1. Abre la app y espera a que diga **Todo en Drive**, para no perder nada pendiente.
+2. Desinstálala. Si pregunta por borrar también los datos, no lo marques.
+3. Abre https://migueltapiaurrutia.github.io/registro-diario/ en Chrome, recarga la página e instálala de nuevo.
+4. Si aparece «Conectar con Drive», escanea otra vez el código QR desde el computador.
+
 ## 4. Ver la carpeta en Windows
 
 Instala **Google Drive para escritorio** desde https://www.google.com/drive/download/ y entra con la misma cuenta.

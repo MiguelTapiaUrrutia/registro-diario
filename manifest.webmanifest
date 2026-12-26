@@ -10,14 +10,14 @@
   "background_color": "#f7f2e6",
   "theme_color": "#0b0f19",
   "icons": [
-    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "iconos/lapiz-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/lapiz-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/lapiz-android-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Nuevo recordatorio", "short_name": "Recordatorio", "url": "./?accion=recordatorio", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
-    { "name": "Dictar por voz", "short_name": "Voz", "url": "./?accion=voz", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] },
-    { "name": "Escribir nota", "short_name": "Nota", "url": "./?accion=nota", "icons": [{ "src": "iconos/icono-192.png", "sizes": "192x192" }] }
+    { "name": "Nuevo recordatorio", "short_name": "Recordatorio", "url": "./?accion=recordatorio", "icons": [{ "src": "iconos/lapiz-192.png", "sizes": "192x192" }] },
+    { "name": "Dictar por voz", "short_name": "Voz", "url": "./?accion=voz", "icons": [{ "src": "iconos/lapiz-192.png", "sizes": "192x192" }] },
+    { "name": "Escribir nota", "short_name": "Nota", "url": "./?accion=nota", "icons": [{ "src": "iconos/lapiz-192.png", "sizes": "192x192" }] }
   ],
   "share_target": {
     "action": "./compartir",
