@@ -32,7 +32,7 @@ const poner = (almacen, valor, clave) => enBd(almacen, 'readwrite', (a) => a.put
 const dos = (n) => String(n).padStart(2, '0');
 
 // Primero se guarda en el equipo; subirlo viene después y puede esperar.
-async function agregar({ tipo, texto = '', archivo = null }) {
+async function agregar({ tipo, texto = '', archivo = null, ...extras }) {
   if (archivo && archivo.size > MAX_BYTES) throw new Error('El archivo pesa más de 30 MB');
   const f = new Date();
   const registro = {
@@ -40,7 +40,7 @@ async function agregar({ tipo, texto = '', archivo = null }) {
     dia: `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`,
     hora: `${dos(f.getHours())}-${dos(f.getMinutes())}-${dos(f.getSeconds())}`,
     creado: f.getTime(),
-    tipo, texto,
+    tipo, texto, ...extras,
     // Copia propia: el archivo original puede dejar de estar disponible al cerrar la app.
     blob: archivo ? new Blob([await archivo.arrayBuffer()], { type: archivo.type }) : null,
     nombre: archivo?.name || '',

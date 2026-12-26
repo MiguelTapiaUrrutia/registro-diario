@@ -1,19 +1,21 @@
 /**
  * Registro diario: guarda en tu Google Drive lo que envía la app del teléfono.
- * Solo trabaja dentro de la carpeta "Registro diario" que crea la función instalar().
+ * Solo trabaja dentro de la carpeta "Registro diario" que crea la función instalar(),
+ * y crea o borra en tu Google Calendar únicamente los recordatorios hechos con la app.
  */
 var CARPETA = 'Registro diario';
-var COLUMNAS = ['id', 'dia', 'hora', 'tipo', 'texto', 'archivoId', 'nombre', 'mime'];
-var NOMBRES = { voz: 'Voz', nota: 'Nota', link: 'Link', foto: 'Foto', imagen: 'Imagen', audio: 'Audio', archivo: 'Archivo' };
+var COLUMNAS = ['id', 'dia', 'hora', 'tipo', 'texto', 'archivoId', 'nombre', 'mime', 'cuando', 'avisos', 'eventoId'];
+var NOMBRES = { voz: 'Voz', nota: 'Nota', link: 'Link', foto: 'Foto', imagen: 'Imagen', audio: 'Audio', archivo: 'Archivo', recordatorio: 'Recordatorio' };
 var EXTENSIONES = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/gif': 'gif',
   'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/ogg': 'ogg',
   'video/mp4': 'mp4', 'application/pdf': 'pdf'
 };
 
-/** Ejecuta esta función UNA vez. Al terminar muestra tu clave en el registro de ejecución. */
+/** Ejecuta esta función al instalar o actualizar. No borra nada ni cambia la clave. Al terminar muestra tu clave en el registro de ejecución. */
 function instalar() {
   var props = PropertiesService.getScriptProperties();
+  CalendarApp.getDefaultCalendar().getName(); // comprueba el permiso de Calendar
   if (!props.getProperty('carpeta')) {
     var carpeta = DriveApp.createFolder(CARPETA);
     var libro = SpreadsheetApp.create('Índice (no borrar)');
@@ -65,7 +67,7 @@ function hoja_() {
 function filas_(hoja) {
   return hoja.getDataRange().getValues().slice(1).map(function (fila) {
     var registro = {};
-    COLUMNAS.forEach(function (columna, i) { registro[columna] = String(fila[i]); });
+    COLUMNAS.forEach(function (columna, i) { registro[columna] = fila[i] === undefined ? '' : String(fila[i]); });
     return registro;
   });
 }
@@ -80,6 +82,10 @@ function guardar_(p) {
       !Object.prototype.hasOwnProperty.call(NOMBRES, p.tipo)) throw new Error('Registro no válido');
   var texto = String(p.texto || '');
   if (!texto && !p.base64) throw new Error('Registro vacío');
+  var esRecordatorio = p.tipo === 'recordatorio';
+  var avisos = esRecordatorio ? [].concat(p.avisos || []).map(Number) : [];
+  if (esRecordatorio && (!isFinite(p.cuando) || !(p.cuando > 0) || avisos.length > 5 ||
+      avisos.some(function (a) { return !(a >= 5 && a <= 40320); }))) throw new Error('Recordatorio no válido');
 
   var candado = LockService.getScriptLock();
   candado.waitLock(30000);
@@ -93,14 +99,17 @@ function guardar_(p) {
     var mime = p.base64 ? String(p.mime || 'application/octet-stream').split(';')[0] : 'text/plain';
     var blob = p.base64
       ? Utilities.newBlob(Utilities.base64Decode(p.base64), mime)
-      : Utilities.newBlob(texto, 'text/plain');
+      : Utilities.newBlob(texto + (esRecordatorio ? '\n' + String(p.cuandoTexto || '') : ''), 'text/plain');
     var nombre = nombreLibre_(carpeta, nombreBase_(p, texto), p.base64 ? extension_(mime, p.nombre) : 'txt');
     var archivo = carpeta.createFile(blob.setName(nombre));
+    var evento = null;
     try {
+      if (esRecordatorio) evento = crearEvento_(texto, Number(p.cuando), avisos);
       if (p.base64 && texto) archivo.setDescription(texto);
       var registro = {
         id: p.id, dia: p.dia, hora: p.hora, tipo: p.tipo, texto: texto.slice(0, 45000),
-        archivoId: archivo.getId(), nombre: nombre, mime: mime
+        archivoId: archivo.getId(), nombre: nombre, mime: mime,
+        cuando: esRecordatorio ? String(p.cuando) : '', avisos: avisos.join(','), eventoId: evento ? evento.getId() : ''
       };
       // El apóstrofo obliga a la planilla a tratar todo como texto, nunca como fórmula o fecha.
       hoja.appendRow(COLUMNAS.map(function (c) { return "'" + registro[c]; }));
@@ -108,10 +117,24 @@ function guardar_(p) {
       return registro;
     } catch (error) {
       archivo.setTrashed(true);
+      if (evento) evento.deleteEvent();
       throw error;
     }
   } finally {
     candado.releaseLock();
+  }
+}
+
+function crearEvento_(titulo, cuando, avisos) {
+  var evento = CalendarApp.getDefaultCalendar()
+    .createEvent(titulo.slice(0, 500), new Date(cuando), new Date(cuando + 30 * 60000), { description: 'Creado desde Registro diario' });
+  try {
+    evento.removeAllReminders();
+    avisos.forEach(function (minutos) { evento.addPopupReminder(minutos); });
+    return evento;
+  } catch (error) {
+    evento.deleteEvent();
+    throw error;
   }
 }
 
@@ -174,6 +197,12 @@ function borrar_(p) {
     var filas = filas_(hoja);
     var i = buscar_(filas, p.id);
     if (i < 0) return true;
+    if (filas[i].eventoId) {
+      var evento = CalendarApp.getDefaultCalendar().getEventById(filas[i].eventoId);
+      try {
+        if (evento) evento.deleteEvent();
+      } catch (error) { /* ya lo habían borrado a mano en Calendar */ }
+    }
     try {
       DriveApp.getFileById(filas[i].archivoId).setTrashed(true); // queda 30 días en la papelera de Drive
     } catch (error) { /* ya lo habían borrado a mano en Drive */ }

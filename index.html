@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' blob:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#f6f8f7">
+  <meta name="theme-color" content="#0b0f19">
   <title>Registro diario</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="iconos/icono-192.png">
@@ -24,6 +24,7 @@
       <button type="button" id="b-foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
       <button type="button" id="b-imagen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Imagen</button>
       <button type="button" id="b-nota"><svg viewBox="0 0 24 24"><path d="M5 20h14M7 16l1-4 8-8 3 3-8 8z"/></svg>Nota o link</button>
+      <button type="button" id="b-recordatorio"><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Recordatorio</button>
     </section>
     <input id="f-foto" type="file" accept="image/*" capture="environment" hidden>
     <input id="f-imagen" type="file" accept="image/*" multiple hidden>
@@ -39,6 +40,26 @@
     <div class="acciones">
       <button type="button" class="suave" id="voz-cancelar">Descartar</button>
       <button type="button" class="fuerte" id="voz-listo">Guardar</button>
+    </div>
+  </dialog>
+
+  <dialog id="d-recordatorio">
+    <h2 tabindex="-1" autofocus>Recordatorio</h2>
+    <p id="r-estado" role="status"></p>
+    <textarea id="r-texto" rows="3" placeholder="Recuérdame el martes 16 a las 10 pedir hora al médico" aria-label="Qué quieres recordar y cuándo"></textarea>
+    <button type="button" class="suave" id="r-dictar">Dictar de nuevo</button>
+    <div class="cuando">
+      <label>Día <input id="r-dia" type="date"></label>
+      <label>Hora <input id="r-hora" type="time"></label>
+    </div>
+    <fieldset>
+      <legend>Avisarme antes</legend>
+      <div id="r-avisos"></div>
+    </fieldset>
+    <p id="r-resumen" role="status"></p>
+    <div class="acciones">
+      <button type="button" class="suave" id="r-cancelar">Descartar</button>
+      <button type="button" class="fuerte" id="r-guardar">Guardar</button>
     </div>
   </dialog>
 
@@ -78,6 +99,7 @@
   <div id="aviso" role="status" aria-live="polite"></div>
   <script src="nucleo.js"></script>
   <script src="qr.js"></script>
+  <script src="recordar.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

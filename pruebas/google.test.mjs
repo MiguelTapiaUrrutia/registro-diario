@@ -68,3 +68,35 @@ test('rechaza datos no válidos', () => {
   assert.equal(g.enviar(nota(1, 'x', { tipo: 'constructor' })).ok, false);
   assert.equal(g.enviar({ clave, accion: 'constructor' }).ok, false);
 });
+
+const aviso = (id, mas) => nota(id, 'Pedir hora', { tipo: 'recordatorio', cuando: 1800000000000, avisos: [60, 1440], cuandoTexto: 'Martes', ...mas });
+
+test('un recordatorio crea un solo evento con sus avisos, y borrarlo lo quita', () => {
+  const g = crearGoogle();
+  g.enviar(aviso(1));
+  const r = g.enviar(aviso(1)).datos;
+  assert.equal(g.eventos.size, 1);
+  const [evento] = g.eventos.values();
+  assert.equal(evento.inicio.getTime(), 1800000000000);
+  assert.deepEqual([...evento.avisos], [60, 1440]);
+  assert.equal(r.avisos, '60,1440');
+  assert.ok(g.enviar({ clave, accion: 'borrar', id: r.id }).ok);
+  assert.equal(g.eventos.size, 0);
+});
+
+test('un recordatorio no válido no deja nada creado', () => {
+  const g = crearGoogle();
+  for (const mal of [{ avisos: [0] }, { cuando: 'x' }, { cuando: null }]) assert.equal(g.enviar(aviso(1, mal)).ok, false);
+  assert.equal(g.eventos.size, 0);
+  assert.equal(g.enviar({ clave, accion: 'listar' }).datos.total, 0);
+});
+
+test('lee registros guardados con la versión anterior', () => {
+  const g = crearGoogle();
+  g.contexto.SpreadsheetApp.openById(g.props.get('indice')).getSheets()[0]
+    .appendRow(['registro-viejo', '2026-12-26', '09-00-00', 'nota', 'hola', 'x', 'n.txt', 'text/plain']);
+  const [r] = g.enviar({ clave, accion: 'listar' }).datos.registros;
+  assert.equal(r.texto, 'hola');
+  assert.equal(r.cuando, '');
+  assert.ok(g.enviar({ clave, accion: 'borrar', id: r.id }).ok);
+});

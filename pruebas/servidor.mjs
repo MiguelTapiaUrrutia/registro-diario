@@ -11,6 +11,22 @@ export function crearGoogle() {
   const props = new Map([['clave', 'clave-de-prueba']]);
   const archivos = new Map();
   const libros = new Map();
+  const eventos = new Map();
+  const calendario = {
+    getName: () => 'Prueba',
+    getEventById: (id) => eventos.get(id) || null,
+    createEvent(titulo, inicio, fin) {
+      const id = randomUUID();
+      const yo = {
+        titulo, inicio, fin, avisos: [30], getId: () => id,
+        removeAllReminders() { yo.avisos = []; },
+        addPopupReminder(m) { if (m < 5 || m > 40320) throw new Error('Aviso fuera de rango'); yo.avisos.push(m); },
+        deleteEvent() { eventos.delete(id); },
+      };
+      eventos.set(id, yo);
+      return yo;
+    },
+  };
   const iterar = (lista) => ({ hasNext: () => lista.length > 0, next: () => lista.shift() });
   const blob = (datos, mime, nombre) => ({
     getBytes: () => datos, getContentType: () => mime, getName: () => nombre,
@@ -59,6 +75,7 @@ export function crearGoogle() {
       openById: (id) => libros.get(id),
       flush() {},
     },
+    CalendarApp: { getDefaultCalendar: () => calendario },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Utilities: {
       getUuid: randomUUID,
@@ -72,14 +89,14 @@ export function crearGoogle() {
   vm.runInContext(fs.readFileSync(new URL('../google/Codigo.gs', import.meta.url), 'utf8'), contexto);
   contexto.instalar();
   return {
-    props, archivos, contexto,
+    props, archivos, eventos, contexto,
     enviar: (pedido) => JSON.parse(contexto.doPost({ postData: { contents: JSON.stringify(pedido) } }).texto),
   };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const raiz = fileURLToPath(new URL('..', import.meta.url));
-  const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+  const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
   const google = crearGoogle();
   http.createServer((pedido, respuesta) => {
     const ruta = decodeURIComponent(new URL(pedido.url, 'http://localhost').pathname);

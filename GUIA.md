@@ -8,7 +8,7 @@ Se hace una sola vez. Los pasos 1 y 2 son en el computador.
 2. Borra lo que aparece en el editor, pega todo el contenido de `google/Codigo.gs` y guarda con Ctrl+S.
 3. Arriba, elige la función **instalar** y pulsa **Ejecutar**.
 4. Google te pedirá permiso. Como el programa es tuyo y no está publicado, mostrará «Google no ha verificado esta aplicación»: entra en **Configuración avanzada** y continúa a tu proyecto.
-   El permiso que pide Google abarca todo tu Drive y tus planillas, pero este código solo trabaja en la carpeta `Registro diario`.
+   El permiso que pide Google abarca todo tu Drive, tus planillas y tu Calendar, pero este código solo trabaja en la carpeta `Registro diario` y con los recordatorios que crea la app.
 5. En el registro de ejecución aparece **tu clave**. Cópiala. No la compartas ni la pegues en un chat.
 6. Pulsa **Implementar > Nueva implementación**, tipo **Aplicación web**:
    - Ejecutar como: **Yo**
@@ -30,10 +30,30 @@ Se hace una sola vez. Los pasos 1 y 2 son en el computador.
 Para capturas y links: toca **Compartir** en cualquier app y elige **Registro**. Si no aparece enseguida, espera unos minutos tras instalar.
 Si mantienes presionado el ícono de la app, puedes ir directo a **Voz** o **Nota**.
 
+## Actualizar a la versión 2 (recordatorios)
+
+Solo si instalaste la app antes de que existiera el botón **Recordatorio**. Se conservan tus registros, tu clave y la conexión.
+
+1. En https://script.google.com abre tu proyecto, borra todo el código y pega el nuevo `google/Codigo.gs`. Guarda con Ctrl+S.
+2. Elige la función **instalar**, pulsa **Ejecutar** y acepta el permiso nuevo, que es para Google Calendar.
+3. Pulsa **Implementar > Administrar implementaciones**, toca el lápiz, en Versión elige **Nueva versión** y pulsa **Implementar**.
+   No uses «Nueva implementación», porque crearía otra dirección.
+4. En el teléfono, cierra la app por completo y ábrela dos veces para que tome el diseño nuevo.
+
 ## 4. Ver la carpeta en Windows
 
 Instala **Google Drive para escritorio** desde https://www.google.com/drive/download/ y entra con la misma cuenta.
 Verás la carpeta `Registro diario` en Mi unidad, con una subcarpeta por día.
+
+## Recordatorios
+
+Toca **Recordatorio** y di, por ejemplo: «recuérdame el martes 16 a las 10 pedir hora al médico, un día antes». Revisa el resumen y guarda.
+
+- Queda como evento en tu Google Calendar, que es el que avisa. El teléfono debe tener esa cuenta y las notificaciones de Calendar activas.
+- Si no dices la hora, propone las 09:00. Si no dices cuándo avisar, propone 1 hora antes. Puedes cambiar todo antes de guardar.
+- Google no permite avisar con menos de 5 minutos de anticipación.
+- Sin señal, el recordatorio recién se agenda cuando vuelve la conexión.
+- Si lo borras en la app, también se borra de Calendar. Si lo cambias en Calendar, la app sigue mostrando la fecha original.
 
 ## Bueno saberlo
 

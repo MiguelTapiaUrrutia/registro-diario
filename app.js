@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const NOMBRE_TIPO = { voz: 'Voz', nota: 'Nota', link: 'Link', foto: 'Foto', imagen: 'Imagen', audio: 'Audio', archivo: 'Archivo' };
+const NOMBRE_TIPO = { voz: 'Voz', nota: 'Nota', link: 'Link', foto: 'Foto', imagen: 'Imagen', audio: 'Audio', archivo: 'Archivo', recordatorio: 'Recordatorio' };
 
 let enDrive = [];
 let total = 0;
@@ -54,6 +54,7 @@ async function subir() {
     motivo = e.message;
   }
   subiendo = false;
+  if (motivo === 'error') await pintar(); // muestra en la tarjeta por qué no subió
   pintarEstado();
 }
 
@@ -158,11 +159,29 @@ async function pintarLista() {
   await pintarEstado();
 }
 
+function textoError(r) {
+  // El programa de Google es de una versión anterior, o falta darle permiso para usar Calendar.
+  if (r.tipo === 'recordatorio' && /Registro no válido|CalendarApp|permis|authoriz/i.test(r.error)) {
+    return 'Falta actualizar el programa en Google (está en la guía)';
+  }
+  return `No se pudo subir: ${r.error}`;
+}
+
+const textoFecha = (f) => {
+  const t = f.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', ...(f.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+  return `${t[0].toUpperCase()}${t.slice(1)}, ${dos(f.getHours())}:${dos(f.getMinutes())}`;
+};
+const textoAviso = (min) => {
+  const [n, unidad] = min % 10080 === 0 ? [min / 10080, 'semana'] : min % 1440 === 0 ? [min / 1440, 'día'] : min % 60 === 0 ? [min / 60, 'hora'] : [min, 'min'];
+  return `${n} ${unidad}${n > 1 && unidad !== 'min' ? 's' : ''} antes`;
+};
+
 function tarjeta(r, pendiente, clave) {
   const el = crear('article', 'registro');
   el.dataset.clave = clave;
+  el.dataset.tipo = r.tipo;
   const hora = r.hora.slice(0, 5).replace('-', ':');
-  el.append(crear('div', 'meta', [hora, NOMBRE_TIPO[r.tipo], pendiente && (r.error ? `No se pudo subir: ${r.error}` : 'Por subir')].filter(Boolean).join(' · ')));
+  el.append(crear('div', 'meta', [hora, NOMBRE_TIPO[r.tipo], pendiente && (r.error ? textoError(r) : 'Por subir')].filter(Boolean).join(' · ')));
 
   const esImagen = r.mime?.startsWith('image/');
   const conArchivo = pendiente ? !!r.blob : r.mime !== 'text/plain';
@@ -175,6 +194,10 @@ function tarjeta(r, pendiente, clave) {
     el.append(marco);
   }
   if (r.texto) el.append(conLinks(r.texto));
+  if (r.cuando) {
+    const avisos = String(r.avisos).split(',').filter(Boolean).map((a) => textoAviso(Number(a)));
+    el.append(crear('p', 'para', `${textoFecha(new Date(Number(r.cuando)))}${avisos.length ? `. Aviso ${avisos.join(' y ')}` : ''}`));
+  }
 
   const pie = crear('div', 'pie');
   const boton = (texto, accion) => {
@@ -266,7 +289,9 @@ async function descargar(r) {
 }
 
 async function borrar(r) {
-  if (!confirm('¿Borrar este registro? En Drive queda 30 días en la papelera.')) return;
+  if (!confirm(r.tipo === 'recordatorio'
+    ? '¿Borrar este recordatorio? También se quitará de tu Google Calendar.'
+    : '¿Borrar este registro? En Drive queda 30 días en la papelera.')) return;
   // Con el mismo candado de la subida, para no borrar algo a medio subir.
   await navigator.locks.request('subir', async () => {
     const local = await leer('cola', r.id);
@@ -291,7 +316,12 @@ let voz = null;
 
 function abrirVoz() {
   if (voz) return;
-  voz = { firme: '', parcial: '', activa: true, cortes: 0 };
+  voz = {
+    firme: '', parcial: '', activa: true, cortes: 0,
+    estado: (t) => { $('voz-estado').textContent = t; },
+    mostrar: (t) => { $('voz-texto').textContent = t; $('voz-texto').scrollTop = 1e6; },
+    sinDictar: () => grabar(voz),
+  };
   $('voz-texto').textContent = '';
   $('voz-estado').textContent = 'Preparando el micrófono…';
   $('d-voz').showModal();
@@ -307,14 +337,11 @@ function dictar(v) {
   const inicio = Date.now();
   rec.lang = navigator.language.startsWith('es') ? navigator.language : 'es-CL';
   rec.interimResults = true;
-  rec.onstart = () => { if (v === voz) $('voz-estado').textContent = 'Te escucho. Habla con calma.'; };
+  rec.onstart = () => { if (v.activa) v.estado('Te escucho. Habla con calma.'); };
   rec.onresult = (e) => {
     v.parcial = [...e.results].map((r) => r[0].transcript).join(' ');
     v.cortes = 0;
-    if (v === voz) {
-      $('voz-texto').textContent = textoVoz(v);
-      $('voz-texto').scrollTop = 1e6;
-    }
+    v.mostrar(textoVoz(v));
   };
   rec.onerror = (e) => {
     if (e.error === 'not-allowed') v.sinPermiso = true;
@@ -326,12 +353,13 @@ function dictar(v) {
     v.alTerminar?.();
     if (!v.activa) return;
     if (Date.now() - inicio < 400) v.cortes++;
-    if (v.sinPermiso) { $('voz-estado').textContent = 'Falta el permiso del micrófono. Actívalo en los ajustes del sitio.'; return; }
+    if (v.sinPermiso) { v.estado('Falta el permiso del micrófono. Actívalo en los ajustes del sitio.'); return; }
     if (v.sinDictado || v.cortes > 4) {
-      if (v.firme) $('voz-estado').textContent = 'Se cortó el dictado. Guarda lo que alcancé a escribir.';
-      else grabar(v);
+      if (v.firme) v.estado('Se cortó el dictado. Guarda lo que alcancé a escribir.');
+      else v.sinDictar();
       return;
     }
+    if (v.unaFrase && v.firme) { v.activa = false; v.estado('Revisa y guarda.'); return; }
     dictar(v); // Android corta en cada pausa: se sigue escuchando hasta que toques Guardar
   };
   try { rec.start(); } catch { v.sinDictado = true; rec.onend(); }
@@ -380,6 +408,91 @@ $('voz-listo').onclick = () => cerrarVoz(true);
 $('voz-cancelar').onclick = () => cerrarVoz(false);
 // Volver atrás o salir de la app guarda lo dicho: es peor perderlo.
 $('d-voz').addEventListener('cancel', (e) => { e.preventDefault(); cerrarVoz(true); });
+
+// ---------- Recordatorio ----------
+
+let rec = null; // dictado en curso
+let manual = {}; // lo que se corrigió a mano ya no lo cambia el dictado
+
+function abrirRecordatorio() {
+  manual = {};
+  $('r-texto').value = '';
+  $('d-recordatorio').showModal();
+  entenderRecordatorio();
+  dictarRecordatorio();
+}
+
+function dictarRecordatorio() {
+  detenerRecordatorio();
+  const sinDictar = () => $('r-estado').textContent = 'El dictado no está disponible ahora. Escríbelo aquí.';
+  if (!Reconocedor || !navigator.onLine) return sinDictar();
+  $('r-estado').textContent = 'Preparando el micrófono…';
+  rec = {
+    firme: '', parcial: '', activa: true, cortes: 0, unaFrase: true, sinDictar,
+    estado: (t) => { $('r-estado').textContent = t; },
+    mostrar(t) { if (this.activa) { $('r-texto').value = t; entenderRecordatorio(); } },
+  };
+  dictar(rec);
+}
+
+function detenerRecordatorio() {
+  if (rec?.activa) { rec.activa = false; rec.rec?.stop(); }
+}
+
+function entenderRecordatorio() {
+  const r = interpretarRecordatorio($('r-texto').value);
+  if (!manual.dia) $('r-dia').value = `${r.cuando.getFullYear()}-${dos(r.cuando.getMonth() + 1)}-${dos(r.cuando.getDate())}`;
+  if (!manual.hora) $('r-hora').value = `${dos(r.cuando.getHours())}:${dos(r.cuando.getMinutes())}`;
+  if (!manual.avisos) {
+    $('r-avisos').replaceChildren(...[...new Set([5, 60, 1440, ...r.avisos])].sort((a, b) => a - b).map((min) => {
+      const etiqueta = crear('label', 'opcion');
+      const casilla = crear('input');
+      casilla.type = 'checkbox';
+      casilla.value = min;
+      casilla.checked = r.avisos.includes(min);
+      etiqueta.append(casilla, textoAviso(min).replace(' antes', ''));
+      return etiqueta;
+    }));
+  }
+  resumirRecordatorio();
+}
+
+function datosRecordatorio() {
+  const cuando = new Date(`${$('r-dia').value}T${$('r-hora').value}`);
+  const avisos = [...$('r-avisos').querySelectorAll('input:checked')].map((c) => Number(c.value));
+  return { titulo: interpretarRecordatorio($('r-texto').value).titulo, cuando, avisos };
+}
+
+function resumirRecordatorio() {
+  const { titulo, cuando, avisos } = datosRecordatorio();
+  let problema = '';
+  if (!titulo) problema = 'Di o escribe qué quieres recordar.';
+  else if (isNaN(cuando)) problema = 'Falta el día o la hora.';
+  else if (cuando <= Date.now()) problema = 'Esa hora ya pasó.';
+  else if (!avisos.length) problema = 'Elige al menos un aviso.';
+  else if (!avisos.some((a) => cuando - a * 60000 > Date.now())) problema = 'Falta muy poco para ese aviso. Elige uno más corto u otra hora.';
+  $('r-resumen').textContent = titulo && !isNaN(cuando) ? `${titulo}\n${textoFecha(cuando)}${problema && `\n${problema}`}` : problema;
+  $('r-guardar').disabled = !!problema;
+}
+
+$('b-recordatorio').onclick = abrirRecordatorio;
+$('r-dictar').onclick = dictarRecordatorio;
+$('r-texto').oninput = () => { detenerRecordatorio(); $('r-estado').textContent = ''; entenderRecordatorio(); };
+$('r-dia').oninput = () => { manual.dia = true; resumirRecordatorio(); };
+$('r-hora').oninput = () => { manual.hora = true; resumirRecordatorio(); };
+$('r-avisos').onchange = () => { manual.avisos = true; resumirRecordatorio(); };
+$('r-cancelar').onclick = () => $('d-recordatorio').close();
+$('d-recordatorio').addEventListener('close', detenerRecordatorio);
+$('r-guardar').onclick = async () => {
+  detenerRecordatorio();
+  resumirRecordatorio(); // pudo pasar tiempo desde que se escribió
+  if ($('r-guardar').disabled) return;
+  $('r-guardar').disabled = true;
+  const { titulo, cuando, avisos } = datosRecordatorio();
+  const vigentes = avisos.filter((a) => cuando - a * 60000 > Date.now());
+  if (await guardar({ tipo: 'recordatorio', texto: titulo, cuando: cuando.getTime(), avisos: vigentes, cuandoTexto: textoFecha(cuando) })) $('d-recordatorio').close();
+  else $('r-guardar').disabled = false;
+};
 
 // ---------- Foto, imagen y nota ----------
 
@@ -498,7 +611,7 @@ async function conectarPorCodigo() {
 // ---------- Inicio ----------
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) cerrarVoz(true);
+  if (document.hidden) { cerrarVoz(true); detenerRecordatorio(); }
   else actualizar();
 });
 addEventListener('online', actualizar);
@@ -517,6 +630,7 @@ async function actualizar() {
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
   if (consulta.get('accion') === 'voz') abrirVoz();
   if (consulta.get('accion') === 'nota') abrirNota();
+  if (consulta.get('accion') === 'recordatorio') abrirRecordatorio();
   const compartido = consulta.get('compartido');
   if (compartido) avisar({ ok: 'Guardado', grande: 'No se guardó: pesa más de 30 MB', vacio: 'No llegó nada para guardar' }[compartido] || 'No se pudo guardar');
 
