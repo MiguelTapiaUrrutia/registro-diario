@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' blob:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f6f8f7">
+  <title>Registro diario</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="iconos/icono-192.png">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Registro diario</h1>
+    <button id="estado" type="button">Cargando…</button>
+  </header>
+
+  <main>
+    <section class="botones" aria-label="Guardar algo nuevo">
+      <button type="button" id="b-voz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voz</button>
+      <button type="button" id="b-foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
+      <button type="button" id="b-imagen"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m5 18 5-5 3 3 3-3 4 4"/></svg>Imagen</button>
+      <button type="button" id="b-nota"><svg viewBox="0 0 24 24"><path d="M5 20h14M7 16l1-4 8-8 3 3-8 8z"/></svg>Nota o link</button>
+    </section>
+    <input id="f-foto" type="file" accept="image/*" capture="environment" hidden>
+    <input id="f-imagen" type="file" accept="image/*" multiple hidden>
+
+    <input id="buscar" type="search" placeholder="Buscar" aria-label="Buscar en tus registros" autocomplete="off">
+    <div id="lista"></div>
+    <button type="button" id="mas" class="suave" hidden>Ver más</button>
+  </main>
+
+  <dialog id="d-voz">
+    <p id="voz-estado" role="status"></p>
+    <p id="voz-texto"></p>
+    <div class="acciones">
+      <button type="button" class="suave" id="voz-cancelar">Descartar</button>
+      <button type="button" class="fuerte" id="voz-listo">Guardar</button>
+    </div>
+  </dialog>
+
+  <dialog id="d-nota">
+    <textarea id="nota-texto" rows="6" placeholder="Escribe o pega un link" aria-label="Texto de la nota"></textarea>
+    <div class="acciones">
+      <button type="button" class="suave" id="nota-cancelar">Cerrar</button>
+      <button type="button" class="fuerte" id="nota-guardar">Guardar</button>
+    </div>
+  </dialog>
+
+  <dialog id="d-ver">
+    <img id="ver-imagen" alt="">
+    <button type="button" class="suave" id="ver-cerrar">Cerrar</button>
+  </dialog>
+
+  <dialog id="d-conexion">
+    <h2>Conexión con tu Drive</h2>
+    <form id="form-conexion">
+      <label>Dirección de la aplicación web
+        <input id="c-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" required></label>
+      <label>Clave
+        <input id="c-clave" type="password" autocomplete="off" required></label>
+      <p id="c-mensaje" role="status"></p>
+      <div class="acciones">
+        <button type="button" class="suave" id="c-cerrar">Cerrar</button>
+        <button class="fuerte">Conectar</button>
+      </div>
+    </form>
+    <div id="c-telefono" hidden>
+      <h3>Conectar el teléfono</h3>
+      <p>Escanéalo con la cámara. Quien tenga este código puede ver tus registros: no lo compartas.</p>
+      <canvas id="c-qr"></canvas>
+    </div>
+  </dialog>
+
+  <div id="aviso" role="status" aria-live="polite"></div>
+  <script src="nucleo.js"></script>
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
